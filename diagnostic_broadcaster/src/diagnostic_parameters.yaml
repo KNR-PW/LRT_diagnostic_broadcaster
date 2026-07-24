@@ -30,7 +30,8 @@ diagnostic_broadcaster:
       "desired_velocity",
       "velocity_error",
       "desired_effort",
-      mode]
+      "mode"
+      ]
     read_only: true
     validation:
       subset_of<>: [[

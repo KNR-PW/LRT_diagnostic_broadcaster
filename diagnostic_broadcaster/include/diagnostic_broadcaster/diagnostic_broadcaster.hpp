@@ -56,6 +56,14 @@ namespace diagnostic_broadcaster
         bool has_a_key(const std::string &interface_name);
         bool init_joint_data();
         void init_realtime_publisher_msg();
+        inline void update_analog(
+            const std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>>& iface, 
+            double & prev_val, 
+            double & msg_val, 
+            double threshold) const;
+        inline void update_discrete(
+            const std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>>& iface, 
+            int8_t & msg_val) const;
 
     protected:
         std::shared_ptr<rclcpp_lifecycle::LifecycleNode> lifecycle_node_;
@@ -68,66 +76,51 @@ namespace diagnostic_broadcaster
         std::shared_ptr<ParamListener> param_listener_;
         Params params_;
 
-        using loaned_state_interfaces_t = std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface>>;
+        struct JointDiagnosticInterfaces
+        {
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> temperature ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> motor_effort ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> motor_position ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> motor_desired_position ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> motor_position_error ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> motor_velocity ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> motor_desired_velocity ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> motor_velocity_error ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> motor_desired_effort ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> power ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> current ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> voltage ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> desired_position ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> position_error ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> desired_velocity ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> velocity_error ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> desired_effort ;
 
-        loaned_state_interfaces_t temperature_interfaces_;
-        std::vector<double> previous_temp_val_;
+            double prev_temperature_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_motor_effort_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_motor_position_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_motor_desired_position_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_motor_position_error_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_motor_velocity_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_motor_desired_velocity_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_motor_velocity_error_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_motor_desired_effort_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_power_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_current_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_voltage_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_desired_position_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_position_error_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_desired_velocity_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_velocity_error_val = std::numeric_limits<double>::quiet_NaN();
+            double prev_desired_effort_val = std::numeric_limits<double>::quiet_NaN();
 
-        loaned_state_interfaces_t fault_interfaces_;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> mode ;
+            std::optional<std::reference_wrapper<hardware_interface::LoanedStateInterface>> fault ;
 
-        loaned_state_interfaces_t meffort_interfaces_;
-        std::vector<double> previous_meffort_val_;
+        };
+
+        std::vector<JointDiagnosticInterfaces> joints_diags_;
         
-        loaned_state_interfaces_t mposition_interfaces_;
-        std::vector<double> previous_mposition_val_;
-
-        loaned_state_interfaces_t mdesired_position_interfaces_;
-        std::vector<double> previous_mdesired_position_val_;
-
-        loaned_state_interfaces_t mposition_error_interfaces_;
-        std::vector<double> previous_mposition_error_val_;
-        
-        loaned_state_interfaces_t mvelocity_interfaces_;
-        std::vector<double> previous_mvelocity_val_;
-
-        loaned_state_interfaces_t mdesired_velocity_interfaces_;
-        std::vector<double> previous_mdesired_velocity_val_;
-
-        loaned_state_interfaces_t mvelocity_error_interfaces_;
-        std::vector<double> previous_mvelocity_error_val_;
-
-        loaned_state_interfaces_t mdesired_effort_interfaces_;
-        std::vector<double> previous_mdesired_effort_val_;
-
-        loaned_state_interfaces_t power_interfaces_;
-        std::vector<double> previous_power_val_;
-
-        loaned_state_interfaces_t current_interfaces_;
-        std::vector<double> previous_current_val_;
-
-        loaned_state_interfaces_t voltage_interfaces_;
-        std::vector<double> previous_voltage_val_;
-        
-        // Interfaces for data from software
-
-        loaned_state_interfaces_t desired_position_interfaces_;
-        std::vector<double> previous_desired_position_val_;
-
-        loaned_state_interfaces_t position_error_interfaces_;
-        std::vector<double> previous_position_error_val_;
-
-        loaned_state_interfaces_t desired_velocity_interfaces_;
-        std::vector<double> previous_desired_velocity_val_;
-
-        loaned_state_interfaces_t velocity_error_interfaces_;
-        std::vector<double> previous_velocity_error_val_;
-
-        loaned_state_interfaces_t desired_effort_interfaces_;
-        std::vector<double> previous_desired_effort_val_;
-
-        loaned_state_interfaces_t mode_interfaces_;
-
-
         rclcpp::Publisher<diagnostic_msgs::msg::Diagnostics>::SharedPtr diagnostic_publisher_;
 
         std::unique_ptr<realtime_tools::RealtimePublisher<diagnostic_msgs::msg::Diagnostics>>
